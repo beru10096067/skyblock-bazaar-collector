@@ -1,6 +1,6 @@
 # skyblock-bazaar-collector
 
-Hypixel SkyBlock の Bazaar を30分ごとに保存する、個人の研究用リポジトリ(市場シミュレーター用)。
+Hypixel SkyBlock の Bazaar を30分ごとに保存する、個人の研究用リポジトリ(市場シミュレーター用)。公開リポジトリ(2026-12-07から。非公開では予定実行が動かなかったため)。
 
 - `collector/collect.py`：公式API `/v2/skyblock/bazaar`(キー不要)と、公式フォーラムのパッチノート欄・Alpha欄のスレッド一覧を取得する。標準ライブラリのみ。
 - `.github/workflows/collect.yml`：毎時7分・37分(UTC)に実行して、`data/` にコミットする。手動実行も可(Actions → collect → Run workflow)。
@@ -22,6 +22,7 @@ Hypixel SkyBlock の Bazaar を30分ごとに保存する、個人の研究用�
 ## 量と費用の目安
 
 - 1回あたり約86KB(gzip)なので、1日約4MB、1年で約1.5GB。1GBに近づいたら新しいリポジトリへ分ける。
+- 公開リポジトリでは、標準の GitHub ホストランナー(ubuntu-slim を含む)は無料。以下は非公開だった場合の目安。
 - GitHub Actions は非公開リポジトリだと無料枠(GitHub Free は月$12分)を使う。1ジョブごとに1分単位で切り上げて課金される。
   - 1 vCPU の `ubuntu-slim` ランナーを使っている。1分 $0.002 で、通常の2コア($0.006)の1/3。
   - 30分ごとで月約1,440ジョブ × 1分 × $0.002 = 約$2.9/月。無料枠の約24%。
