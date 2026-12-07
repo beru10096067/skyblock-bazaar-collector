@@ -1,7 +1,7 @@
 name: collect
 on:
   schedule:
-    - cron: '7,37 * * * *'   # 30分ごと(GitHubの混雑で数分〜数十分遅れることがある)
+    - cron: '7,37 * * * *'   # 30分ごと(UTC。GitHubの混雑で数分〜数十分遅れることがある)
   workflow_dispatch:
 permissions:
   contents: write
