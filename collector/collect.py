@@ -1,8 +1,10 @@
-"""Bazaar と公式フォーラムのスナップショットを保存する(GitHub Actions から30分ごとに実行)。
+"""Bazaar と公式フォーラムのスナップショットを保存する(外部cronからworkflow_dispatchで起動)。
 
 保存先:
   data/bazaar/YYYY/MM/DD/HHMM.csv.gz  全Bazaar品目の quick_status と板の上位30段の集計(1回分)
   data/forum/threads.csv              パッチノート欄・Alpha欄のスレッド(初めて見た時刻つき、追記のみ)
+  data/items/npc_current.csv          公式APIのアイテム情報のNPC売値(最新の全品目)
+  data/items/npc_changes.csv          NPC売値が変わった品目(見つけた時刻つき、追記のみ)
   data/log.csv                        実行ごとの結果(失敗も記録)
 
 標準ライブラリだけで動く。フォーラムの取得に失敗しても Bazaar の保存は続ける。
@@ -94,6 +96,35 @@ def forums(now):
     return len(new), errs
 
 
+def npc_prices(now):
+    """NPC売値の変化を記録する。アプデでの売値変更を、パッチノートに書かれていなくても拾うため。"""
+    d = json.loads(get('https://api.hypixel.net/v2/resources/skyblock/items'))
+    cur = {i['id']: i.get('npc_sell_price') for i in d.get('items', []) if i.get('npc_sell_price') is not None}
+    if len(cur) < 100:
+        raise RuntimeError(f'too few items {len(cur)}')
+    base = os.path.join(ROOT, 'data', 'items'); os.makedirs(base, exist_ok=True)
+    fc, fx = os.path.join(base, 'npc_current.csv'), os.path.join(base, 'npc_changes.csv')
+    old = {}
+    if os.path.exists(fc):
+        old = {r['id']: float(r['npc_sell_price']) for r in csv.DictReader(open(fc))}
+    ch = [(k, old.get(k), v) for k, v in sorted(cur.items()) if old and (k not in old or abs(old[k] - float(v)) > 1e-9)]
+    ch += [(k, v, None) for k, v in sorted(old.items()) if k not in cur]
+    if ch:
+        new_file = not os.path.exists(fx)
+        with open(fx, 'a', newline='') as f:
+            w = csv.writer(f)
+            if new_file:
+                w.writerow(['utc', 'api_last_updated', 'id', 'old', 'new'])
+            for k, o, n in ch:
+                w.writerow([now.isoformat(), d.get('lastUpdated'), k, '' if o is None else o, '' if n is None else n])
+    if ch or not old:
+        with open(fc, 'w', newline='') as f:
+            w = csv.writer(f); w.writerow(['id', 'npc_sell_price'])
+            for k, v in sorted(cur.items()):
+                w.writerow([k, v])
+    return len(ch) if old else -1
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     status, msg = 'ok', []
@@ -103,6 +134,11 @@ def main():
     except Exception as e:
         status = 'bazaar_failed'
         msg.append(f'bazaar error: {e}')
+    try:
+        n = npc_prices(now)
+        msg.append('npc first snapshot' if n < 0 else f'npc changes {n}')
+    except Exception as e:
+        msg.append(f'npc error: {e}')
     try:
         n, errs = forums(now)
         msg.append(f'forum new {n}')

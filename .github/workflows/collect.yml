@@ -22,6 +22,7 @@ jobs:
           sparse-checkout: |
             collector
             data/forum
+            data/items
             data/log.csv
           sparse-checkout-cone-mode: false
       - name: Collect
